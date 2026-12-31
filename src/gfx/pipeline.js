@@ -53,13 +53,20 @@ export class Pipeline {
         c=aces(c*1.02); float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l),c,uSat); c*=mix(vec3(.93,.985,1.10),vec3(1.045,1.,.945),smoothstep(.03,.62,l));
         c=mix(12.92*c,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),.16); c+=(h12(gl_FragCoord.xy+fract(uTime)*61.)-.5)*mix(.017,.007,l); c=mix(c,vec3(1.,.97,.9),uFlash); o=vec4(clamp(c,0.,1.)*uFade,1.); }`,
       u({ uC: null, uB: null, uD: null, uE: null, uEx: 1, uFlash: 0, uHurt: 0, uRush: 0, uFade: 1, uSat: 1, uVig: 1, uAsp: 1, uBl: 1, uAuto: 1, uBlur: 1, uPx: V2() }), { defines: q.lens ? { LENS: 1 } : {} });
+    if (q.paint) this.mFinal = pass(`uniform sampler2D uC,uB; uniform float uEx,uFlash,uHurt,uRush,uFade,uSat,uVig,uAsp,uBl; uniform vec2 uPx; vec3 src(vec2 v){ return ok3(textureLod(uC,v,0.).rgb); } float lm(vec3 c){ return sqrt(dot(min(c,vec3(2.)),vec3(.3,.6,.1))); }
+      void main(){ vec2 q=(vUv-.5)*vec2(uAsp,1.)/max(1.,uAsp*.7); float r=length(q); vec3 c=src(vUv);
+        ${q.fxaa ? '{ vec2 e=uPx; float m=lm(c),n=lm(src(vUv+vec2(0.,e.y))),s=lm(src(vUv-vec2(0.,e.y))),w=lm(src(vUv-vec2(e.x,0.))),ea=lm(src(vUv+vec2(e.x,0.))); float mx=max(m,max(max(n,s),max(w,ea))),mn=min(m,min(min(n,s),min(w,ea))); if(mx-mn>max(.05,mx*.12)){ vec2 d=vec2(n-s,w-ea); float l=length(d)+1e-4; d=vec2(-(n-s),(ea-w)*-1.)/l; d=clamp(d*1.2,-1.,1.); c=(c*2.+src(vUv+d*e*.55)*1.5+src(vUv-d*e*.55)*1.5)/5.; } }' : ''}
+        if(uRush>.02){ vec2 dv=(vUv-vec2(.5,.45))*smoothstep(.22,.9,r)*uRush*.06; float jt=ign(gl_FragCoord.xy); for(float i=1.;i<5.;i++) c+=src(vUv-dv*(i-jt)*.3); c/=5.; }
+        c+=ok3(texture(uB,vUv).rgb)*.10*uBl; c=mix(c,1.-exp(-c*1.6),smoothstep(.75,1.5,max(c.r,max(c.g,c.b)))); c.gb*=1.-uHurt*smoothstep(.2,.75,r)*vec2(.5,.45); float l=dot(c,vec3(.25,.6,.15)); c=max(mix(vec3(l),c,uSat*1.05),vec3(0.));
+        c=mix(12.92*c,1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055,step(.0031308,c)); float pg=vn2(gl_FragCoord.xy*.55)*.5+vn2(gl_FragCoord.xy*.17)*.5-.5; c*=1.+pg*.045; c*=mix(1.,smoothstep(1.25,.35,r),.12*uVig); c=mix(c,vec3(1.,.98,.92),uFlash); o=vec4(clamp(c,0.,1.)*uFade,1.); }`,
+      u({ uC: null, uB: null, uEx: 1, uFlash: 0, uHurt: 0, uRush: 0, uFade: 1, uSat: 1, uVig: 1, uAsp: 1, uBl: 1, uBlur: 1, uPx: V2() }));
     this.snap = 1; this.snapN = 0;
   }
   // Simpler ways to draw, for graphics chips that fail at the full one.
   // 1: none of the added passes or smoothing. 2: ordinary colours instead of HDR. 3: straight to the screen. 4: also plain materials.
   setSafe(n) {
     this.safe = n; if (n > 0) { this.q.gtao = this.q.ssr = this.q.volumetric = this.q.dof = 0; this.q.exposure = false; this.q.msaa = 0; this.q.lens = false; this.rebuild(); } this.type = n > 1 ? THREE.UnsignedByteType : THREE.HalfFloatType; this.direct = n > 2;
-    if (this.direct) { this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.0; this.r.outputColorSpace = THREE.SRGBColorSpace; } if (this.size) { this.W = 0; this.resize(...this.size); }
+    if (this.direct) { this.r.toneMapping = this.q.paint ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.0; this.r.outputColorSpace = THREE.SRGBColorSpace; } if (this.size) { this.W = 0; this.resize(...this.size); }
   }
   rebuild() { const p = new Pipeline(this.r, this.q); for (const k of ['mAo', 'mAoB', 'mSsr', 'mVol', 'mVolB', 'mComp', 'mDown', 'mUp', 'mCoc', 'mDof', 'mLum', 'mAdapt', 'mFinal', 'L', 'E']) { if (this[k] && this[k] !== p[k]) for (const o of [this[k]].flat()) o.dispose?.(); this[k] = p[k]; } }
   // looks at a few rows of what reached the screen: true when there is a picture, false when it is black
@@ -78,6 +85,8 @@ export class Pipeline {
     this.bl = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < q.bloom && a > 6 && b > 6; i++) { this.bl.push(rt(a, b, { type })); a >>= 1; b >>= 1; } this.r.setPixelRatio(1); this.r.setSize(W, H, false);
   }
   sun(light) { this.light = light; }
+  // gives back the picture buffers while the other art style is in use
+  sleep() { for (const t of [this.A, this.Cm, this.O, this.O2, this.S, this.V, this.V2, this.D1, this.D2, ...(this.bl || [])]) t?.dispose(); this.W = 0; }
   render(scene, cam, dt = 0.016) {
     const r = this.r, q = this.q, fx = this.fx, f = this.mFinal.uniforms; cam.updateMatrixWorld(); cam.getWorldPosition(U.uCam.value);
     if (this.direct) { r.setRenderTarget(null); r.toneMappingExposure = 1.0 * fx.exposure * fx.fade; r.clear(true, true, false); r.render(scene, cam); return; }
@@ -89,7 +98,7 @@ export class Pipeline {
       c.uC = this.A.texture; set(this.mComp, c); draw(r, this.mComp, this.Cm); src = this.Cm;
     }
     const scn = src; if (this.L && this.mLum) { this.mLum.uniforms.uC.value = src.texture; draw(r, this.mLum, this.L); const [a, b] = this.E; set(this.mAdapt, { uC: this.L.texture, uPrev: a.texture, uDt: dt, uSnap: this.snapN++ < 3 || this.snap ? 1 : 0 }); this.snap = 0; draw(r, this.mAdapt, b); this.E = [b, a]; f.uE.value = b.texture; }
-    this.bl.forEach((t, i) => { set(this.mDown, { uC: src.texture, uPx: [1 / src.width, 1 / src.height], uFirst: i ? 0 : 1, uEx: fx.exposure }); draw(r, this.mDown, t); src = t; }); for (let i = this.bl.length - 1; i > 0; i--) { set(this.mUp, { uC: this.bl[i].texture, uPx: [1 / this.bl[i].width, 1 / this.bl[i].height], uK: 0.8 }); draw(r, this.mUp, this.bl[i - 1]); }
+    this.bl.forEach((t, i) => { set(this.mDown, { uC: src.texture, uPx: [1 / src.width, 1 / src.height], uFirst: i ? 0 : 1, uEx: q.paint ? 1.3 : fx.exposure }); draw(r, this.mDown, t); src = t; }); for (let i = this.bl.length - 1; i > 0; i--) { set(this.mUp, { uC: this.bl[i].texture, uPx: [1 / this.bl[i].width, 1 / this.bl[i].height], uK: 0.8 }); draw(r, this.mUp, this.bl[i - 1]); }
     if (this.D1) { set(this.mCoc, { uC: scn.texture, uDp: D, uNF: [cam.near, cam.far] }); this.mCoc.uniforms.uF.value.set(fx.focus + 5, fx.focus + 44, -fx.focus * 0.35, -fx.focus * 0.12); draw(r, this.mCoc, this.D1); set(this.mDof, { uC: this.D1.texture, uPx: [1 / this.D1.width, 1 / this.D1.height], uK: (H / 1080) * 4.6 }); draw(r, this.mDof, this.D2); f.uD.value = this.D2.texture; }
     set(this.mFinal, { uC: scn.texture, uB: this.bl[0].texture, uEx: fx.exposure, uFlash: fx.flash, uHurt: fx.hurt, uRush: fx.rush, uFade: fx.fade, uSat: fx.sat, uVig: fx.vig, uAsp: W / H, uBlur: fx.blur, uPx: [1 / W, 1 / H] }); draw(r, this.mFinal, null); r.setRenderTarget(null);
   }

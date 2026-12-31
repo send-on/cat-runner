@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bake": "python3 tools/cat/bake.py && python3 tools/textures.py",
+    "bake": "python3 tools/cat/bake.py && python3 tools/textures.py && python3 tools/paint.py",
     "test": "node tools/sim-test.mjs"
   },
   "dependencies": {

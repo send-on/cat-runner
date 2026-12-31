@@ -10,6 +10,7 @@ export const U = {
   uFogA: { value: new THREE.Color(0.44, 0.5, 0.6) }, uFogB: { value: new THREE.Color(1.5, 0.92, 0.55) },
   uZen: { value: new THREE.Color(0.12, 0.25, 0.52) },
   uFar: { value: 40 }, // where the shadow map ends
+  uPaint: { value: 0 }, // 1 in the hand-painted style
   uIn: { value: 0 }, // how far the cat is under a roof
   uOrigin: { value: 0 }, // distance already run when the world was last re-centred
 };

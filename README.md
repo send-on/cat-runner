@@ -18,6 +18,12 @@ It is an original game: the name, harbor, props, cats, music and sounds were all
 - **Reggie** starts every run with a life ring. Belly flop clears the way ahead.
 - **Freya** can jump again in mid-air. Hunter's eye slows the world down.
 
+## Art styles
+
+Switch between **Realistic** and **Hand-painted** with the brush button on the menu or in Settings, also in the middle of a run. The choice is remembered, and `?style=painted` opens the game in it.
+
+Hand-painted has its own brushed textures, painted sky, plants and inked cats, and no film-style passes, so it also draws faster. Its files load the first time it is picked.
+
 ## Graphics levels
 
 `GraphicsSettings` in `src/gfx/settings.js` holds every switch. Pick a level in Settings or with `?q=ultra`, `?q=high` or `?q=performance`. None of them changes how the game plays.
@@ -49,6 +55,7 @@ npm run bake    # rebuilds the cats and textures (Python, see tools/)
 - `src/cat` skeleton, gallop, fur and eyes
 - `src/world` harbor, props and streaming
 - `src/gfx` materials, sky, effects and the picture pipeline
+- `src/gfx/painted.js`, `src/cat/painted.js`, `src/world/green.js` the hand-painted style
 - `tools` the sculpting, painting and texture scripts
 
 Built with [three.js](https://threejs.org) (MIT). Type: Alfa Slab One and Figtree (SIL Open Font License).

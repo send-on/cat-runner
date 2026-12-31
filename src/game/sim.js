@@ -45,7 +45,7 @@ export class Run {
     // fish and finds
     const net = this.pw.net > 0 || zoom || herd || float || !!this.soar, R = herd ? 11.5 : net ? 7 + this.up.net * 0.8 : 0; for (let i = 0; i < T.fish.length; i++) { const f = T.fish[i]; if (f.s > this.s + 12) break; if (f.got) continue; const d = f.s - this.s; if (net && d < R && d > -0.6) f.pull = true; if (f.pull) { const k = 1 - Math.exp(-13 * dt); f.x += (this.x - f.x) * k; f.y += (this.y + 0.2 - f.y) * k; f.s += (this.s + 0.1 - f.s) * k * 0.6 + this.v * dt * 0.55; } if (Math.abs(f.x - this.x) < 0.42 && Math.abs(f.s - this.s) < 0.32 && f.y > this.y - 0.18 && f.y < this.y + 0.62) { f.got = true; this.catch_(f); } }
     for (const p of T.pow) { if (p.got || Math.abs(p.s - this.s) > 0.45 || Math.abs((p.lane - 1) * LANE - this.x) > 0.5 || Math.abs(p.y - 0.15 - this.y) > 0.6) continue; p.got = true; this.pw[p.k] = Math.max(this.pw[p.k], this.lasts(p.k) * (p.k === 'ring' ? 1e8 : 1)); this.emit('power', { p: p.k, x: this.x, y: p.y, s: p.s }); }
-    const m = (this.mult = (this.start + Math.min(4, Math.floor(this.s / 500))) * (this.pw.nip > 0 ? 2 : 1)); this.score += (this.s - s0) * 2 * m;
+    const m = (this.mult = (this.start + Math.min(4, Math.floor(this.s / 500))) * (this.pw.nip > 0 ? 2 : 1)); this.score += (this.s - s0) * 2 * m; this.take?.step(this);
   }
   catch_(f) { this.fish += this.doing('herd') ? 2 : 1; const m = this.mult || 1; this.score += 10 * m; if (this.ab <= 0 && this.meter < 1) { this.meter = Math.min(1, this.meter + this.k.fill / 42); if (this.meter >= 1) this.emit('ready'); } this.emit('fish', { n: this.doing('herd') ? 2 : 1, x: f.x, y: f.y, s: f.s }); }
   // the sweeper's scene on the pier: says when it comes, throws, swerves and goes over the edge

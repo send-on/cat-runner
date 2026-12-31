@@ -37,6 +37,18 @@ Three small missions are open at a time. Finishing all three raises the multipli
 
 For a race on equal terms, set `game.fair = true` before `start()`: the run then ignores everything bought or earned. `new Run(pet, seed)` without a third argument is the same thing in the rules, and the same seed always lays the same course.
 
+## Today's run and ghosts
+
+**Today** on the menu is the run of the day: the same course and the same pet for everyone, with nothing bought or earned, so it is a race on equal terms. Try as often as you like; the best try counts. The day changes at midnight in California, for everybody at the same moment. The result can be shared as a few lines of text.
+
+Friends find each other through a crew: a link with eight letters in it (`?crew=`). Whoever opens it types a nickname and is in. No accounts. A crew sees each other's runs of the day and races each other's ghosts, and can race a friend's best from another day. Your own best try runs beside you too, so there is a ghost even without friends. A ghost keeps to one side of you, fades where it would cover the lane ahead, and can be turned off in Settings.
+
+- `src/game/daily.js` the day, its course and pet, tries and results; `src/game/ghost.js` how a run is written down (ten places a second, three bytes each) and read back; `src/cat/ghost.js` how it looks and when it gives way; `src/ui/daily.js` the screens
+- `src/net/friends.js` nickname, crew and the few requests; the same file is used by the other pet games
+- `server/ghosts` the server: one Cloudflare worker and one D1 database, both called `pet-ghosts`, on the free plan. A push to main that changes this folder puts it online. It keeps nicknames, crews and best runs, nothing else, and clears days that are over after a week. A run costs one request, and only when it is your best of the day
+- `GAME` in `daily.js` names the way a course is laid. If `track.js` ever lays a different course for the same seed, give it a new name there and on the server
+- `?look=online` checks the server from any browser
+
 ## Art styles
 
 Switch between **Realistic** and **Hand-painted** with the brush button on the menu or in Settings, also in the middle of a run. The choice is remembered, and `?style=painted` opens the game in it.
@@ -58,7 +70,7 @@ Hand-painted has its own brushed textures, painted sky, plants and inked pets, a
 
 Auto starts phones on Performance and most computers on High. If frames run slow it first softens the picture, then drops the costly passes.
 
-If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings`, `over`, `rank`, `shop`, `hats`, `trails` or `missions` shows a screen without the 3D, and `?look=sizes&of=menu` shows it upright and sideways at phone size.
+If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings`, `over`, `rank`, `shop`, `hats`, `trails`, `missions`, `daily`, `alone`, `join`, `crew`, `dayover` or `race` shows a screen without the 3D, and `?look=sizes&of=menu` shows it upright and sideways at phone size.
 
 ## Work on it
 

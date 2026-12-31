@@ -38,3 +38,4 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @media (min-width:620px){.deck{grid-template-columns:auto auto auto;justify-content:center;width:auto}.deck .go{grid-column:auto;order:0;width:auto}.side{padding:0 20px;height:auto}}
 @media (max-height:480px){.deck{margin-top:8px}.sheet.low{place-items:stretch end;padding:10px}.shop{width:min(400px,54%);height:100%;max-height:none}.pic{width:54px;height:54px}.over .ms li{padding:4px 10px 6px;font-size:13.5px}.over .st{margin-top:8px}.over .btns{margin-top:10px}.over .btn{padding:10px 14px}.mdone{top:max(12px,env(safe-area-inset-top))}}
 @media (min-width:900px) and (min-height:560px){.sheet.low{place-items:center end;padding-right:5vw}.shop{width:440px;height:min(74%,600px)}}
+.panel.shop{background:#121a21}.shop .btn.x{margin-left:auto}.goods,.panel{scrollbar-width:thin;scrollbar-color:rgba(243,234,217,.28) transparent}

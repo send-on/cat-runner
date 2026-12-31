@@ -1,4 +1,4 @@
-import * as THREE from 'three'; import { readPack } from '../core/pack.js'; import { furMaterial, hairMaterial, eyeMaterial } from './material.js'; import { Rig } from './rig.js'; import { collar } from './collar.js';
+import * as THREE from 'three'; import { readPack } from '../core/pack.js'; import { furMaterial, hairMaterial, eyeMaterial } from './material.js'; import { Rig } from './rig.js'; import { collar } from './collar.js'; import { DOG, dogFace, dogMouth } from './dogs.js';
 // One cat: skinned body, stacked fur layers, loose guard hairs, whiskers and eyes.
 const F = (a, k) => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] / k; return o; };
 export function parseCat(buf, rigDef, lod) {
@@ -23,7 +23,7 @@ export function whiskerGeo(d) {
 }
 export class Cat {
   constructor(id, data, tex, q) {
-    this.id = id; this.data = data; this.q = q; const rig = (this.rig = new Rig(data)), u = (this.u = furMaterial.uniforms(tex, id)); this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body);
+    this.id = id; this.data = data; this.q = q; const rig = (this.rig = new Rig(data, DOG[id])), u = (this.u = furMaterial.uniforms(tex, id)); this.group = new THREE.Group(); this.body = new THREE.Group(); this.group.add(this.body);
     const mk = (g, m, o = {}) => { const s = new THREE.SkinnedMesh(g, m); s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; Object.assign(s, o); this.body.add(s); return s; };
     this.body.add(rig.bones[0]);
     this.skin = mk(data.g, furMaterial.make(u, 0), { castShadow: true, receiveShadow: true });
@@ -31,10 +31,10 @@ export class Cat {
     if (q.hairs) this.hairs = mk(hairGeo(data, id === 'reggie' ? q.hairs * 1.3 : q.hairs), hairMaterial(u, false, id), { receiveShadow: true, renderOrder: 3 });
     this.whiskers = mk(whiskerGeo(data), hairMaterial(u, true, id), { renderOrder: 4 });
     const E = data.eye, r = E[12], eg = new THREE.SphereGeometry(r, 40, 28), hj = data.J[data.def.bones.indexOf('head')]; this.eyeU = eyeMaterial.uniforms(id);
-    this.eyes = [1, -1].map((s) => { const m = new THREE.Mesh(eg, eyeMaterial.make(this.eyeU, u, s)); m.position.set(E[0] * s - hj[0], E[1] - hj[1], E[2] - hj[2]); const f = new THREE.Vector3(E[9] * s, E[10], E[11]); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); m.userData = { f, s }; m.receiveShadow = true; m.renderOrder = 1; rig.b.head.add(m); return m; });
-    this.col = collar(id, data, rig); this.blink = 2; this.bl = 0;
+    this.eyes = [1, -1].map((s) => { const m = new THREE.Mesh(eg, eyeMaterial.make(this.eyeU, u, s)); m.position.set(E[0] * s - hj[0], E[1] - hj[1], E[2] - hj[2]); const f = new THREE.Vector3(E[9] * s, E[10], E[11]); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), f); m.userData = { f, s, at: m.position.clone(), in: m.position.clone().addScaledVector(f, DOG[id] ? -0.50 * r : 0), k: DOG[id] ? 0.84 : 1 }; m.position.copy(m.userData.in); m.scale.setScalar(m.userData.k); m.receiveShadow = true; m.renderOrder = 1; rig.b.head.add(m); return m; });
+    this.col = collar(id, data, rig); this.dog = DOG[id]; if (this.dog) { this.face = dogFace(this); rig.b.head.scale.setScalar(this.dog.head[0]); this.seat = 0.0465; } this.blink = 2; this.bl = 0;
   }
-  pose(dt, st) { this.rig.pose(dt, st); const E = this.eyeU; this.blink -= dt; if (this.blink < 0) { this.blink = 1.8 + Math.random() * 4.5; this.bl = 1; } this.bl = Math.max(0, this.bl - dt * 6.5); const c = Math.max(Math.sin(this.bl * Math.PI), st.squint || 0, st.lid ?? (this.painted ? 0.02 : 0.10)); E.uLid.value = c; E.uPupil.value += ((st.wide ?? 0.46) - E.uPupil.value) * Math.min(1, dt * 5); this.col?.update(dt, this.rig, st); }
+  pose(dt, st) { this.rig.pose(dt, st); if (this.dog) dogMouth(this, dt, st); const E = this.eyeU; this.blink -= dt; if (this.blink < 0) { this.blink = 1.8 + Math.random() * 4.5; this.bl = 1; } this.bl = Math.max(0, this.bl - dt * 6.5); const c = Math.max(Math.sin(this.bl * Math.PI), st.squint || 0, st.lid ?? (this.painted ? 0.02 : 0.10)); E.uLid.value = c; E.uPupil.value += ((st.wide ?? 0.46) - E.uPupil.value) * Math.min(1, dt * 5); this.col?.update(dt, this.rig, st); }
   // up close the full coat; from behind, at a run, the same fur in fewer layers over a lighter mesh
   near(on) { if (this.isNear === on) return; this.isNear = on; const d = this.data, q = this.q; if (this.hairs) { const g = this.hairs.geometry; g.instanceCount = Math.round((this.nH ??= g.instanceCount) * (on ? 1 : 0.55)); } if (this.shells) this.shells.geometry = on ? (this.gN ||= shellGeo(d, q.shells)) : (this.gF ||= shellGeo(d, q.run || q.shells, d.far.index)); this.skin.geometry = on || !q.light ? d.g : d.far; if (this.ink) this.ink.geometry = this.skin.geometry; }
   thin(k) { if (this.hairs) this.nH = Math.round((this.nH || 0) * k); this.q.run = Math.max(6, Math.round((this.q.run || this.q.shells) * k)); this.gF?.dispose(); this.gF = null; if (!this.isNear) { this.isNear = null; this.near(false); } }

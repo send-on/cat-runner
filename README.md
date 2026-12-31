@@ -1,8 +1,8 @@
 # Mackerel Run
 
-A 3D endless runner for the browser. Bowser, Reggie and Freya race through an old fishing harbor at sunrise with the quay sweeper close behind them.
+A 3D endless runner for the browser. Three cats and five dogs race through an old fishing harbor at sunrise with the quay sweeper close behind them.
 
-It is an original game: the name, harbor, props, cats, music and sounds were all made for it. No outside models, textures or recordings are used.
+It is an original game: the name, harbor, props, pets, music and sounds were all made for it. No outside models, textures or recordings are used.
 
 ## Play
 
@@ -17,6 +17,13 @@ It is an original game: the name, harbor, props, cats, music and sounds were all
 - **Bowser** fills his special move a third faster. Zoomies smashes through everything.
 - **Reggie** starts every run with a life ring. Belly flop clears the way ahead.
 - **Freya** can jump again in mid-air. Hunter's eye slows the world down.
+- **Monty** gets over a stumble twice as fast. One big howl clears the whole lane ahead.
+- **Toka** finds treats that last a quarter longer. The long leap soars over everything.
+- **MooMoo** slides further. Barrel roll goes through crates and carts, and each one spills fish.
+- **Toby** changes lanes faster. Round up calls every fish ahead, and each counts twice.
+- **Totcho** often shrugs off a sideways bump. Fluff twirl floats over trouble.
+
+The chosen pet and its two neighbors load first; the others follow one at a time while the menu is up (on Performance only the next two each way). A swipe is one move; a finger that stays down can turn, or keep going a long way, for another.
 
 ## Fish, shop and missions
 
@@ -30,7 +37,7 @@ For a race on equal terms, set `game.fair = true` before `start()`: the run then
 
 Switch between **Realistic** and **Hand-painted** with the brush button on the menu or in Settings, also in the middle of a run. The choice is remembered, and `?style=painted` opens the game in it.
 
-Hand-painted has its own brushed textures, painted sky, plants and inked cats, and no film-style passes, so it also draws faster. Its files load the first time it is picked.
+Hand-painted has its own brushed textures, painted sky, plants and inked pets, and no film-style passes, so it also draws faster. Its files load the first time it is picked.
 
 ## Graphics levels
 
@@ -47,7 +54,7 @@ Hand-painted has its own brushed textures, painted sky, plants and inked cats, a
 
 Auto starts phones on Performance and most computers on High. If frames run slow it first softens the picture, then drops the costly passes.
 
-If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings`, `over`, `rank`, `shop`, `hats`, `trails` or `missions` shows a screen without the 3D.
+If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings`, `over`, `rank`, `shop`, `hats`, `trails` or `missions` shows a screen without the 3D, and `?look=sizes&of=menu` shows it upright and sideways at phone size.
 
 ## Work on it
 
@@ -57,6 +64,7 @@ npm run dev
 npm run build
 npm test        # plays runs and searches tracks for a way through
 npm run bake    # rebuilds the cats and textures (Python, see tools/)
+                # the dogs: tools/cat/dogs.py
 ```
 
 - `src/game` rules, track, input, sound and camera; `keep.js` what is saved, `wares.js` prices, `missions.js` missions, `places.js` the order of the harbor

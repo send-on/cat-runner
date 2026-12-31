@@ -32,7 +32,7 @@ const AT = { hall: startOf('hall'), yard: startOf('yard'), lap: LAP };
 export class Tally {
   constructor(list, have, done) { this.list = list; this.have = have; this.done = done.slice(); this.c = {}; this.roof = 0; this.s = 0; this.clean = true; }
   bump(k, n = 1) { this.c[k] = (this.c[k] || 0) + n; }
-  see(e) { if (e.k === 'fish' || e.k === 'under' || e.k === 'clear' || e.k === 'smash' || e.k === 'move' || e.k === 'dunk') this.bump(e.k); else if (e.k === 'power') { this.bump('power'); this.bump(e.p); } else if (e.k === 'bump' || e.k === 'ringUsed') this.clean = false; }
+  see(e) { if (e.k === 'fish') this.bump('fish', e.n || 1); else if (e.k === 'spill') this.bump('fish', 3); else if (e.k === 'under' || e.k === 'clear' || e.k === 'smash' || e.k === 'move' || e.k === 'dunk') this.bump(e.k); else if (e.k === 'power') { this.bump('power'); this.bump(e.p); } else if (e.k === 'bump' || e.k === 'ringUsed') this.clean = false; }
   now(i) { const m = this.list[i]; if (this.done[i]) return m.n; return Math.min(m.n, Math.floor((m.run || m.k === 'reach' ? 0 : this.have[i]) + (this.c[m.k] || 0))); }
   // looks at the run and names the missions that were finished just now
   tick(r) { if (r.gy > 0.9) this.bump('roof', Math.max(0, r.s - this.s)); this.s = r.s; this.c.dist = r.s; this.c.score = r.score; const o = []; this.list.forEach((m, i) => { if (this.done[i]) return; if (m.k === 'reach' && this.clean && r.s >= AT[m.at]) this.c.reach = 1; if (this.now(i) >= m.n) { this.done[i] = 1; o.push(m); } if (m.k === 'reach') this.c.reach = 0; }); return o; }

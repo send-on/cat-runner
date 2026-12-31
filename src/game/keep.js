@@ -1,7 +1,7 @@
 import { UPS, HATS, TRAILS, SHELF } from './wares.js'; import { setFor, TOP_START, Tally } from './missions.js';
 // Everything that outlasts a run, kept on this device: fish, what they bought, what each pet wears, and the missions.
 const int = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.floor(+v))) : a), PRIZE = 300;
-function clean(d) { // whatever is in storage, only sound values come out
+export function clean(d) { // whatever is in storage, only sound values come out
   d = d && typeof d === 'object' ? d : {}; const o = { fish: int(d.fish, 0, 1e9), up: {}, hat: [], trail: [], wear: {}, rank: int(d.rank, 0, 1e6), have: [0, 0, 0], done: [0, 0, 0] }; for (const k in UPS) o.up[k] = int(d.up?.[k], 0, UPS[k].cost.length); for (const [s, T] of [['hat', HATS], ['trail', TRAILS]]) if (Array.isArray(d[s])) o[s] = [...new Set(d[s])].filter((x) => Object.hasOwn(T, x));
   if (d.wear && typeof d.wear === 'object') for (const p of Object.keys(d.wear).slice(0, 20)) { const w = d.wear[p] || {}; o.wear[p] = { hat: o.hat.includes(w.hat) ? w.hat : '', trail: o.trail.includes(w.trail) ? w.trail : '' }; } setFor(o.rank).forEach((m, i) => { o.have[i] = int(d.have?.[i], 0, m.n); o.done[i] = d.done?.[i] ? 1 : 0; }); return o;
 }

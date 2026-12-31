@@ -39,3 +39,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @media (max-height:480px){.deck{margin-top:8px}.sheet.low{place-items:stretch end;padding:10px}.shop{width:min(400px,54%);height:100%;max-height:none}.pic{width:54px;height:54px}.over .ms li{padding:4px 10px 6px;font-size:13.5px}.over .st{margin-top:8px}.over .btns{margin-top:10px}.over .btn{padding:10px 14px}.mdone{top:max(12px,env(safe-area-inset-top))}}
 @media (min-width:900px) and (min-height:560px){.sheet.low{place-items:center end;padding-right:5vw}.shop{width:440px;height:min(74%,600px)}}
 .panel.shop{background:#121a21}.shop .btn.x{margin-left:auto}.goods,.panel{scrollbar-width:thin;scrollbar-color:rgba(243,234,217,.28) transparent}
+/* room for everything at once on a phone: treats in a column at the edge, words below them */
+.pows{top:calc(max(14px,env(safe-area-inset-top)) + 112px)}
+@media (max-aspect-ratio:3/4){.toast{top:max(30%,215px)}}
+@media (max-height:480px){.pows{top:92px;grid-auto-flow:row;gap:5px}.over{padding:8px max(14px,env(safe-area-inset-right)) 8px 14px}.over .panel{padding:12px 16px;max-height:100%}.st div{padding:7px 10px}.st small{font-size:11.5px;letter-spacing:-.01em}}

@@ -49,14 +49,14 @@ def fur(name,V,N,F,b,E):
     C-=N*np.einsum('ij,ij->i',C,N)[:,None]; C/=np.linalg.norm(C,axis=1,keepdims=True)+1e-9
     face=head*ss(-2.2,1.2,Z); muzz=head*ss(1.8,3.0,Z)*ss(.2,-.9,Y)
     S=.0165*(1-.0*low); S=S*(1-low)+.0092*low; S=S*(1-ss(.045,.02,y)*(1-tail))+.0042*ss(.045,.02,y)*(1-tail); S=S*(1-tail)+.0095*tail; S+=.004*ss(.15,.13,y)*(1-low)*(1-tail)*(1-head)+.003*ss(.09,.12,z)*(1-head)
-    S=S*(1-head)+head*(.0108*(1-face)+.0062*face); S=S*(1-muzz)+.0024*muzz
+    S=S*(1-head)+head*(.0150*(1-face)+.0086*face); S=S*(1-muzz)+.0024*muzz
     if fl:
         S*=1+1.15*(1-low*.55)*(1-head*.75); ruff=np.exp(-(((z-.135)/.045)**2+((y-.225)/.055)**2)); S+=.020*ruff*(1-face); S+=.013*np.exp(-(((a-3.6)/1.4)**2+((Y+1.7)/1.8)**2))*head*ss(2.,.3,Z); S+=.016*tail; S+=.012*ss(.17,.14,y)*(1-low)*(1-head)*(1-tail); S+=.012*np.exp(-(((z+.17)/.03)**2+((y-.16)/.045)**2))
     o,_,_=coat.opening(V,E); S*=1-.72*ss(.42,.10,o); S+=.0045*np.exp(-(((a-3.3)/1.1)**2+((Y+1.5)/1.5)**2))*head*(1-fl)
-    nose=ss(.62,.50,np.hypot(a/.82,(Y+1.40)/.52)*.62)*ss(mz+.0,mz+.35,Z); S*=1-nose
+    nose=ss(.62,.50,np.hypot(a/.64,(Y+1.42)/.46)*.62)*ss(mz+.0,mz+.35,Z); S*=1-nose
     # ears: short velvet outside, combed to the tip; bare inside but for a fringe along the inner edge
     G=sc.EAR; n0=G['n0']; u=G['up']; u=u-N[n0:]*np.einsum('ij,ij->i',u,N[n0:])[:,None]; C[n0:]=u/(np.linalg.norm(u,axis=1,keepdims=True)+1e-9)
-    out=.0058*(1-ss(0,.45,G['t']))+.0030*ss(0,.45,G['t'])-.0010*ss(.7,1,G['t']); out*=1.5 if fl else 1; S[n0:]=out*(1-.55*G['rim'])*(1-G['inn'])+G['inn']*.0003
+    out=.0058*(1-ss(0,.45,G['t']))+.0030*ss(0,.45,G['t'])-.0010*ss(.7,1,G['t']); out*=1.9 if fl else 1.35; S[n0:]=out*(1-.55*G['rim'])*(1-G['inn'])+G['inn']*.0003
     return C,S,head
 @nb.njit(parallel=True)
 def ao(V,N,P,J,T,E):
@@ -90,7 +90,7 @@ def q(a,s,t): i=np.iinfo(t); return np.clip(np.round(a*s),i.min,i.max).astype(t)
 def bake(name,R=2048):
     b=sc.BUILDS[name]; V,N,F,J,E=sc.sculpt(name); _,P,JJ,T,_=sc.params(b)
     SI,SW=weights(V,F,J,b); C,L,hd=fur(name,V,N,F,b,E); O=ao(V,N,P,JJ,T,E)
-    G=sc.EAR; n0=G['n0']; ei=np.zeros(len(V)); ei[n0:]=G['inn']; O[n0:]=(1-G['inn'])*(.80+.20*ss(0,.3,G['t']))+G['inn']*(.30+.55*ss(-.05,.75,G['t'])+.25*np.abs(G['x'])**3)
+    G=sc.EAR; n0=G['n0']; ei=np.zeros(len(V)); ei[n0:]=G['inn']; O[n0:]=(1-G['inn'])*(.80+.20*ss(0,.3,G['t']))+G['inn']*(.16+.62*ss(-.05,.85,G['t'])+.25*np.abs(G['x'])**3)
     q0=((V[:n0]-sc.HEAD_C)/b['head']*100); q0[:,0]=np.abs(q0[:,0]); q0=(q0-[2.42*(.4+.6*b['cheek']),1.95,-.75])@G['M'].T; O[:n0]*=1-.55*(ss(1.05,.75,np.abs(q0[:,0])/G['W'])*ss(-.1,.4,q0[:,2])*ss(G['W']*1.2,G['W']*.7,q0[:,2])*ss(-1.2,-.3,q0[:,1]))
     sV=V.copy(); k=1+.75*hd; sV=sc.HEAD_C+(V-sc.HEAD_C)*k[:,None]            # more texture for the face
     at=xatlas.Atlas(); at.add_mesh(sV.astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=3; co.max_cost=5; co.normal_deviation_weight=1.2; po=xatlas.PackOptions(); po.resolution=1024; po.padding=5; po.bilinear=True; at.generate(co,po)
@@ -108,8 +108,8 @@ def bake(name,R=2048):
     out=np.concatenate([np.clip(acc[...,:3],0,1)**(1/2.2),.5+.5*acc[...,3:]],-1); im=(out[...,[2,1,0,3]]*255+.5).astype(np.uint8)
     for r,s,ql in((2048,'',86),(1024,'-s',84)): cv2.imwrite(f'{OUT}/{name}{s}.webp',cv2.resize(im,(r,r),interpolation=cv2.INTER_AREA) if r!=R else im,[cv2.IMWRITE_WEBP_QUALITY,ql])
     # guard hairs: scattered evenly over the coat, more where it is long
-    rs=np.random.RandomState(5); A=np.linalg.norm(np.cross(V[X[:,1]]-V[X[:,0]],V[X[:,2]]-V[X[:,0]]),axis=1)*(L[X].mean(1)>.0058)*(L[X].mean(1)**.5); H=15000 if b['fluff'] else 9000; tri=rs.choice(len(X),H,p=A/A.sum()); u,v=rs.rand(2,H); fl=u+v>1; u[fl],v[fl]=1-u[fl],1-v[fl]; bc=np.stack([1-u-v,u,v],1); I=lambda A:np.einsum('ij,ij...->i...',bc,A[X[tri]])
-    hp,hn,hc,hl,huv=I(V),I(N),I(C),I(L),I(UV); hn/=np.linalg.norm(hn,axis=1,keepdims=True); hc/=np.linalg.norm(hc,axis=1,keepdims=True)+1e-9; near=X[tri,np.argmax(bc,1)]; hl=hl*(1.0+.75*rs.rand(H)**2)
+    rs=np.random.RandomState(5); A=np.linalg.norm(np.cross(V[X[:,1]]-V[X[:,0]],V[X[:,2]]-V[X[:,0]]),axis=1)*(L[X].mean(1)>.0042)*(1-(hd[vm]*np.maximum(ss(-1.6,.2,(V[:,2]-.203)*100),ss(.2,1.6,(V[:,1]-.300)*100)))[X].mean(1))*ss(.030,.050,V[:,1])[X].mean(1)*(L[X].mean(1)**.6); H=20000 if b['fluff'] else 15000; tri=rs.choice(len(X),H,p=A/A.sum()); u,v=rs.rand(2,H); fl=u+v>1; u[fl],v[fl]=1-u[fl],1-v[fl]; bc=np.stack([1-u-v,u,v],1); I=lambda A:np.einsum('ij,ij...->i...',bc,A[X[tri]])
+    hp,hn,hc,hl,huv=I(V),I(N),I(C),I(L),I(UV); hn/=np.linalg.norm(hn,axis=1,keepdims=True); hc/=np.linalg.norm(hc,axis=1,keepdims=True)+1e-9; near=X[tri,np.argmax(bc,1)]; hl=hl*(1.05+.85*rs.rand(H)**1.6)
     # whiskers, brow hairs and ear tufts: x,y,z, dx,dy,dz, length, droop, width, bone
     W=[]; G=sc.EAR; hh=b['head']; mz=4*b['muz']; hb=sc.BONES.index('head')
     def loc(X,Y,Z): return sc.HEAD_C+np.array([X,Y,Z])*hh*.01
@@ -119,12 +119,14 @@ def bake(name,R=2048):
                 z=mz+.50-.26*k-.10*r; d=np.array([sd*(.85+.25*rs.rand()),.10-.22*r+.12*rs.randn(),-.10-.22*k*rs.rand()+.25*(k==0)]); d/=np.linalg.norm(d); W.append([*loc(sd*(.72+k*.24+r*.05),yy-.05*k,z),*d,(.038+.032*rs.rand())*(.75+.12*k),.30+.25*rs.rand(),.00034,hb])
         for k in range(4): d=np.array([sd*(.25+.25*rs.rand()),1,.25-.2*k]); d/=np.linalg.norm(d); W.append([*loc(sd*(1.45+.22*k),1.35,2.25-.2*k),*d,.022+.016*rs.rand(),.35,.00024,hb])
         eb=sc.BONES.index('earL' if sd>0 else 'earR')
-        half=len(G['t'])//2; o=0 if sd>0 else half; sl=np.arange(o,o+half); pool=sl[(G['inn'][sl]>.5)&(G['x'][sl]<-.30)&(G['x'][sl]>-.97)&(G['t'][sl]>.02)&(G['t'][sl]<.62)]
-        for i in rs.choice(pool,64 if b['fluff'] else 44):
+        half=len(G['t'])//2; o=0 if sd>0 else half; sl=np.arange(o,o+half); pool=sl[(G['inn'][sl]>.5)&(G['x'][sl]<-.12)&(G['x'][sl]>-.97)&(G['t'][sl]>.02)&(G['t'][sl]<.62)]
+        for i in rs.choice(pool,120 if b['fluff'] else 84):
             t=G['t'][i]; d=G['up'][i]*(.55+.5*rs.rand())+G['N'][i]*(.35+.25*rs.rand())+np.array([sd*(.35+.45*rs.rand()),0,.25*rs.rand()]); d/=np.linalg.norm(d); W.append([*(G['P'][i]+rs.randn(3)*.0006),*d,(.010+.012*rs.rand())*(1.6 if b['fluff'] else 1)*(1.15-.7*t),.25,.00026,eb])
+    W=np.array(W,np.float32); wp,wk=sc.warp(b,W[:,:3]); W[:,:3]=wp; W[:,6]*=wk**.7; W[:,8]*=wk**.5
+    ec,ek=sc.warp(b,E[:3]); V,_=sc.warp(b,V); hp,hk=sc.warp(b,hp); J={k:sc.warp(b,v)[0] for k,v in J.items()}
     pack(f'{OUT}/{name}.pack',dict(pos=q(V,60000,np.int16),nrm=q(N,127,np.int8),uv=q(UV,65535,np.uint16),si=SI.astype(np.uint8),sw=q(SW,255,np.uint8),fur=q(np.concatenate([C,(L/.06*1.0)[:,None]],1),127,np.int8),ao=q(O,255,np.uint8),idx=X.astype(np.uint16).ravel(),
       hp=q(hp,60000,np.int16),hn=q(hn,127,np.int8),hc=q(np.concatenate([hc,np.minimum(1,hl/.06)[:,None]],1),127,np.int8),huv=q(huv,65535,np.uint16),hsi=SI[near].astype(np.uint8),hsw=q(SW[near],255,np.uint8),
-      wh=np.array(W,np.float32).ravel(),joints=np.array([J[k] for k in sc.BONES],np.float32).ravel(),eye=np.array([*E[:3],*E[3:12],.0110*hh*E[15],*[E[12],E[13],E[14]]],np.float32)))
+      wh=W.ravel(),joints=np.array([J[k] for k in sc.BONES],np.float32).ravel(),eye=np.array([*ec,*E[3:12],.0110*hh*E[15]*ek[0],*[E[12],E[13],E[14]]],np.float32)))
     print(name,'done',os.path.getsize(f'{OUT}/{name}.pack')//1024,'KB',[os.path.getsize(f'{OUT}/{name}{s}.webp')//1024 for s in('','-s')])
 if __name__=='__main__':
     json.dump(dict(bones=sc.BONES,parent=[-1 if sc.PARENT.get(k) is None else sc.BONES.index(sc.PARENT[k]) for k in sc.BONES]),open(OUT+'/rig.json','w'))

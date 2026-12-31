@@ -6,11 +6,11 @@ import fast_simplification, trimesh
 
 BUILDS = {
  # big ginger tom: deep chest, broad cheeks, short dense coat, large round-tipped ears
- 'bowser': dict(g=1.14, belly=1.16, leg=1.08, head=1.09, cheek=1.24, neck=1.22, ear=1.06, earw=1.22, eart=1.8, tail=1.0, tl=.92, fluff=0.0, muz=1.04, eye=.96),
+ 'bowser': dict(g=1.22, belly=1.22, leg=1.08, head=1.09, cheek=1.24, neck=1.52, ear=.74, earw=1.02, eart=1.6, tail=1.08, tl=.92, fluff=0.0, muz=.86, eye=1.12, big=1.30, leg0=.84),
  # small-boned under a great deal of hair
- 'reggie': dict(g=1.12, belly=1.15, leg=1.06, head=1.08, cheek=1.20, neck=1.26, ear=.88, earw=1.16, eart=.95, tail=1.75, tl=1.0, fluff=1.0, muz=.92, eye=1.04),
+ 'reggie': dict(g=1.12, belly=1.15, leg=1.06, head=1.08, cheek=1.20, neck=1.50, ear=.68, earw=1.0, eart=1.05, tail=1.75, tl=.95, fluff=1.0, muz=.80, eye=1.15, big=1.32, leg0=.82),
  # lithe tabby
- 'freya': dict(g=1.0, belly=1.08, leg=.96, head=1.05, cheek=1.10, neck=1.06, ear=.99, earw=1.20, eart=1.0, tail=.95, tl=1.04, fluff=0.0, muz=1.0, eye=1.02),
+ 'freya': dict(g=1.15, belly=1.18, leg=1.02, head=1.05, cheek=1.20, neck=1.38, ear=.73, earw=1.02, eart=1.05, tail=1.0, tl=1.0, fluff=0.0, muz=.84, eye=1.15, big=1.30, leg0=.84),
 }
 BONES = ['root','spine1','spine2','chest','neck1','neck2','head','jaw','earL','earR',
  't0','t1','t2','t3','t4','t5','t6','t7',
@@ -110,14 +110,14 @@ def almond(px,py,pz,E):
     u=(dx*E[3]+dy*E[4]+dz*E[5])/r; v=(dx*E[6]+dy*E[7]+dz*E[8])/r; w=(dx*E[9]+dy*E[10]+dz*E[11])/r
     u,v=u*E[13]+v*E[14],-u*E[14]+v*E[13]      # tilt
     # upper lid is flatter towards the nose, lower lid rounder
-    R=E[12]; up=np.sqrt((u-.03)**2+(v+.57*R)**2)-1.11*R; lo=np.sqrt((u+.02)**2+(v-.58*R)**2)-1.14*R
+    R=E[12]; up=np.sqrt((u-.01)**2+(v+.36*R)**2)-1.03*R; lo=np.sqrt((u+.01)**2+(v-.34*R)**2)-1.02*R
     return max(up,lo),r,w
 
 @nb.njit(fastmath=True)
 def head(x,y,z,P,E):
     h,cheek,muz,fluff,earh,earw,eart=P[5],P[6],P[7],P[4],P[8],P[9],P[10]
     X,Y,Z=x/h*100,(y-.300)/h*100,(z-.203)/h*100; a=abs(X)      # centimetres
-    d=ell(X,Y,Z,0,.70,-.75,3.15*(.5+.5*cheek),2.75,3.45)
+    d=ell(X,Y,Z,0,.80,-.70,3.25*(.5+.5*cheek),2.95,3.45)
     d=smin(d,ell(X,Y,Z,0,1.55,.9,2.2,1.55,1.9),1.0)
     d=smin(d,ell(a,Y,Z,2.20*cheek,-.95,-.05,1.50,1.85,2.0),1.3)                # cheekbone
     d=smin(d,ell(a,Y,Z,1.60*cheek,-2.10,.25,1.30,1.30,2.0),1.1)               # jaw
@@ -131,13 +131,13 @@ def head(x,y,z,P,E):
     d=smin(d,e-1.225*E[15],.55)
     # whisker pads, chin, nose
     mz=4.0*muz
-    d=smin(d,ell(a,Y,Z,.72,-2.12,mz-.10,.90,.70,.92),.45)
+    d=smin(d,ell(a,Y,Z,.76,-2.14,mz-.06,1.04,.82,1.00),.40)
     d=smin(d,ell(X,Y,Z,0,-2.98,mz-.52,.86,.56,.88),.30)
     d=smin(d,ell(a,Y,Z,.70,-2.66,2.2,1.0,.80,1.5),.9)
-    d=smin(d,ell(X,Y,Z,0,-1.48,mz+.60,.60,.38,.38),.28)
-    d=smin(d,ell(a,Y,Z,.42,-1.62,mz+.50,.27,.25,.28),.14)
+    d=smin(d,ell(X,Y,Z,0,-1.48,mz+.62,.48,.34,.36),.28)
+    d=smin(d,ell(a,Y,Z,.33,-1.60,mz+.54,.22,.21,.26),.14)
     # nostrils, philtrum, mouth line
-    n=np.sqrt(((a-.36)/.18)**2+((Y+1.74)/.10)**2+((Z-(mz+.92))/.22)**2); d+=.16*np.exp(-n*n)
+    n=np.sqrt(((a-.29)/.13)**2+((Y+1.70)/.08)**2+((Z-(mz+.92))/.22)**2); d+=.16*np.exp(-n*n)
     if Z>mz+.2: d+=.075*np.exp(-(X/.055)**2)*min(1.,max(0.,(-1.80-Y)/.1))*min(1.,max(0.,(Y+2.62)/.1))
     ly=-2.50-.22*min(1.,max(0.,(a-.03)/.62))+.12*max(0.,a-.85)
     if Z>2.: d+=.065*np.exp(-((Y-ly)/.085)**2)*min(1.,max(0.,(1.50-a)/.5))*min(1.,(Z-2.)/.6)
@@ -181,7 +181,7 @@ def tailr(b,t):
     r=base*(.8+.2*min(b['tail'],1.2))+max(0,plume); return r*(.55 if t>=1 else 1)
 
 def eye_params(b):
-    h=b['head']; s=b['eye']; c=HEAD_C+np.array([1.74,.02,2.27])*h*.01
+    h=b['head']; s=b['eye']; c=HEAD_C+np.array([1.70,-.14,2.26])*h*.01
     yaw,pitch=.40,.10; f=np.array([np.sin(yaw)*np.cos(pitch),np.sin(pitch),np.cos(yaw)*np.cos(pitch)])
     u=np.cross([0,1,0],f); u/=np.linalg.norm(u); v=np.cross(f,u); tilt=.06
     return np.array([*c,*u,*v,*f,.745,np.cos(tilt),np.sin(tilt),s])
@@ -219,6 +219,11 @@ def sculpt(name,verts=10800,verbose=True):
     if verbose: print(name,len(V),'verts',len(F),'tris',V.min(0),V.max(0))
     return V,N,F,J,E
 EAR={}
+def warp(b,V):
+    """Last change to the proportions, after everything is painted and weighted: a rounder, larger head on shorter legs. Returns points and how much each grew."""
+    V=np.array(V,float); sh=V.shape; V=V.reshape(-1,3); y,z=V[:,1],V[:,2]; t=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((x-a)/(b-a),0,1))
+    w=t(.140,.180,z+(y-.29)*.5)*t(.232,.262,y+.4*np.maximum(0,z-.2)); k=1+(b['big']-1)*w; c=np.array([0,.284,.166]); V=c+(V-c)*k[:,None]
+    l,Y=b['leg0'],.150; y=V[:,1]; V[:,1]=np.where(y<Y,y*l,y-(1-l)*Y); return V.reshape(sh),k
 def ears(b,V,N,F,rows=24,half=17):
     """Each ear is one closed skin: a cupped, tapering leaf with a rounded rim, standing in the fur of the head."""
     h,w,tp=b['ear'],b['earw'],b['eart']; hh=b['head']

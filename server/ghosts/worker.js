@@ -1,8 +1,8 @@
 // Daily results and friends' ghosts for the pet games: one small worker, one small database (D1), both named pet-ghosts.
 // What is kept: a nickname, which crews it is in, and for each course the best run (score, a few numbers and where the pet was). Nothing else about anybody.
 // A crew is eight letters in a link. Whoever has the link can join, and only a crew sees its own runs. A player is a random key that stays on the phone; the id others see is made from it one way.
-// Requests: GET /board (who did what on a course, with a few ghosts), GET /ghost (one ghost), POST /run (a name, a crew, a run: any of them; answers like /board), POST /forget.
-const PETS = ['bowser', 'reggie', 'freya', 'monty', 'toka', 'moomoo', 'toby', 'totcho'], DAY = 86400000, CREW = 40, CREWS = 6, LONG = 14000;
+// Requests: GET /board (who did what on a course, with a few ghosts), GET /all (everyone's best on every course), GET /ghost (one ghost), POST /run (a name, a crew, a run: any of them; answers like /board), POST /forget.
+const PARTS = ['first', 'splitter', 'higbee', 'scar', 'chimney', 'fist', 'zigzags', 'ledge', 'visor', 't-slab', 't-coin', 't-cloud', 't-bamboo', 't-slot', 't-dragon', 't-glass', 't-sill', 't-spire'], PETS = ['bowser', 'reggie', 'freya', 'monty', 'toka', 'moomoo', 'toby', 'totcho'], DAY = 86400000, CREW = 40, CREWS = 6, LONG = 14000;
 const num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b, dated = (c) => /^d:20\d\d-[01]\d-[0-3]\d$/.test(c);
 const bytes = (g) => { try { return Uint8Array.from(atob(g), (c) => c.charCodeAt(0)); } catch { return null; } };
 // plain nonsense stays out: numbers that no run could have, and ghosts that do not fit their own numbers
@@ -17,6 +17,11 @@ const GAMES = {
     if (!num(s, 1200, 60000)) return false; const b = bytes(g); if (!b || b.length < 8 || b.length % 8 || (b.length / 8 < 1300 && Math.abs(b.length / 8 - s / 10) > 4)) return false; const v = new DataView(b.buffer);
     for (let i = 8; i < b.length; i += 8) { const m = Math.hypot(...[0, 2, 4].map((k) => (v.getInt16(i + k, true) - v.getInt16(i + k - 8, true)) / 50)); if (m > 5 && !(b[i + 7] & 128)) return false; } return true;
   }, keep: () => ({}) },
+  // Breakfast, Lunch and Dinner: s hundredths of a second for one part of a climb, less is better. The ghost says which hold each hand and foot went to and when, then where the hips were five times a second.
+  cl1: { low: true, all: PARTS, course: (c) => PARTS.includes(c), check(s, d, g) {
+    if (!num(s, 800, 360000)) return false; const b = bytes(g); if (!b || b.length < 40 || b[0] !== 1 || !num(b[1], 120, 220)) return false; const n = b[4] | (b[5] << 8), m = b[6] | (b[7] << 8); if (b.length !== 8 + n * 4 + m || n < 20) return false;
+    let t = 0, i = 8; for (; i < 8 + n * 4; i += 4) t += b[i]; let h = 0; while (i < b.length) { i += b[i] === 128 ? 5 : 2; h++; } if (i !== b.length || t / 50 > s / 100 + 1) return false; return b.length > 10000 || Math.abs(h / 5 - s / 100) < 1.5;
+  }, keep: (d) => ({ b: d.b === 1 || d.b === 2 || d.b === 3 ? d.b : 0 }) },
 };
 const LA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }), today = (t = Date.now()) => LA.format(t);
 const name = (n) => String(n ?? '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
@@ -32,6 +37,11 @@ async function board(env, q) {
   for (const r of results) { const e = { p: r.p, n: r.n }; if (r.bs != null) e.b = { s: Math.abs(r.bs), ...JSON.parse(r.bd) }; out.crew.push(e); if (r.s != null) out.rows.push({ p: r.p, n: r.n, s: Math.abs(r.s), k: r.s, ...JSON.parse(r.d) }); } out.rows.sort((a, b) => b.k - a.k || (a.p < b.p ? -1 : 1)); for (const r of out.rows) delete r.k;
   const want = pick(out.rows, q.me, Math.min(3, Math.max(0, +q.want || 0))); if (want.length) { const g = await env.DB.prepare(`SELECT pid, ghost FROM runs WHERE game=?1 AND course=?2 AND pid IN (${want.map((_, i) => '?' + (i + 3)).join(',')})`).bind(q.game, q.course, ...want.map((r) => r.p)).all(); for (const x of g.results) want.find((r) => r.p === x.pid).g = x.ghost; } return out;
 }
+// everyone's best on every course that stays, without ghosts: one look at the whole table
+async function all(env, q) {
+  const G = GAMES[q.game], now = Date.now(), out = { now, day: today(now), rows: [], crew: [] }, C = crewsOf(q.crews); if (!C.length || !G.all) return out; const { results } = await env.DB.prepare(`SELECT DISTINCT p.pid p, p.nick n, r.course c, r.score s FROM members m JOIN players p ON p.pid=m.pid LEFT JOIN runs r ON r.game=?1 AND r.pid=m.pid AND r.course IN (${G.all.map((c) => `'${c}'`).join(',')}) WHERE m.crew IN (${C.map((_, i) => '?' + (i + 2)).join(',')}) LIMIT 1000`).bind(q.game, ...C).all();
+  const had = new Set(); for (const r of results) { if (!had.has(r.p)) { had.add(r.p); out.crew.push({ p: r.p, n: r.n }); } if (r.s != null) out.rows.push({ p: r.p, c: r.c, s: Math.abs(r.s) }); } return out;
+}
 const PUT = 'INSERT INTO runs (game,course,pid,score,data,ghost) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT (game,course,pid) DO UPDATE SET score=excluded.score, data=excluded.data, ghost=excluded.ghost WHERE excluded.score>runs.score';
 async function run(env, b) {
   const G = GAMES[b.game], pid = await idOf(b.key), nick = name(b.nick), C = crewsOf(b.crews), D = env.DB, S = []; if (nick.length < 1) return [400, 'name']; const day = Math.floor(Date.now() / DAY);
@@ -46,7 +56,7 @@ export default {
     const u = new URL(req.url), o = req.headers.get('Origin') || ''; if (u.pathname === '/') return new Response('Daily runs and ghosts for the pet games'); const H = { 'Access-Control-Allow-Origin': site(o) ? o : 'null', Vary: 'Origin', 'Cache-Control': 'no-store' }, say = (s, v) => Response.json(typeof v === 'string' ? { error: v } : v, { status: s, headers: H });
     if (!site(o)) return say(403, 'not from there'); if (often(req.headers.get('CF-Connecting-IP') || '')) return say(429, 'slow down');
     try {
-      if (req.method === 'GET') { const q = Object.fromEntries(u.searchParams); if (!Object.hasOwn(GAMES, q.game) || !GAMES[q.game].course(q.course || '')) return say(400, 'course'); if (u.pathname === '/board') return say(200, await board(env, q)); if (u.pathname === '/ghost' && /^[0-9a-f]{16}$/.test(q.p)) { const r = await env.DB.prepare('SELECT ghost g, score s, data d FROM runs WHERE game=?1 AND course=?2 AND pid=?3').bind(q.game, q.course, q.p).first(); return r ? say(200, { p: q.p, s: Math.abs(r.s), g: r.g, ...JSON.parse(r.d) }) : say(404, 'gone'); } return say(404, 'what'); }
+      if (req.method === 'GET') { const q = Object.fromEntries(u.searchParams); if (!Object.hasOwn(GAMES, q.game)) return say(400, 'game'); if (u.pathname === '/all') return say(200, await all(env, q)); if (!GAMES[q.game].course(q.course || '')) return say(400, 'course'); if (u.pathname === '/board') return say(200, await board(env, q)); if (u.pathname === '/ghost' && /^[0-9a-f]{16}$/.test(q.p)) { const r = await env.DB.prepare('SELECT ghost g, score s, data d FROM runs WHERE game=?1 AND course=?2 AND pid=?3').bind(q.game, q.course, q.p).first(); return r ? say(200, { p: q.p, s: Math.abs(r.s), g: r.g, ...JSON.parse(r.d) }) : say(404, 'gone'); } return say(404, 'what'); }
       if (req.method !== 'POST') return say(405, 'method'); const t = await req.text(); if (t.length > LONG + 2000) return say(413, 'too big'); let b; try { b = JSON.parse(t); } catch { return say(400, 'json'); } if (!b || typeof b !== 'object' || !/^[\w-]{22}$/.test(b.key)) return say(400, 'key');
       if (u.pathname === '/forget') return say(...(await forget(env, b))); if (u.pathname !== '/run') return say(404, 'what'); if (!Object.hasOwn(GAMES, b.game) || !GAMES[b.game].course(String(b.course || ''))) return say(400, 'course'); return say(...(await run(env, b)));
     } catch (e) { console.error(e); return say(503, 'later'); }

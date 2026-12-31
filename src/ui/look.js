@@ -1,0 +1,6 @@
+import { Run } from '../game/sim.js'; import { CATS } from '../game/kits.js'; import { STAMP } from '../core/fresh.js';
+// ?look=menu|run|pause|settings|over shows one screen of the interface without the 3D, to check its layout on any device.
+export function look(g) {
+  const k = g.params.get('look'); if (!k) return false; const ui = g.ui, r = new Run('bowser', 3); document.getElementById('view').style.background = 'linear-gradient(180deg,#8f97ab,#d9b48e 48%,#4a4f5c 60%,#23262f)'; ui.ready(); ui.pick('bowser', 48210); document.documentElement.dataset.stamp = STAMP;
+  Object.assign(r, { score: 12840, fish: 96, s: 842, meter: 1, v: 12 }); r.pw.net = 6; r.pw.feather = 3; if (k === 'menu') { ui.show('menu'); return true; } ui.show(k === 'over' ? 'over' : 'run'); ui.tick(r); if (k === 'run') { ui.hint(ui.touch ? 'Swipe left or right to change lanes' : '<kbd>←</kbd> <kbd>→</kbd> change lanes'); ui.e.t.style.cssText = 'opacity:1;transform:none'; ui.e.t.innerHTML = 'Zoomies ready<small>Double tap, or press the paw</small>'; } if (k === 'pause') ui.pause(); if (k === 'settings') ui.settings(g.opt, 'layout check', 'closeset'); if (k === 'over') { r.hit = { k: 'train' }; ui.results(r, 48210, true, CATS.bowser.name); } return true;
+}

@@ -14,7 +14,7 @@ const GAMES = {
   }, keep: (d) => ({ d: Math.round(d.d), f: Math.round(d.f), t: Math.round(d.t * 10) / 10 }) },
   // Windchime Tails: s hundredths of a second, less is better. The ghost is eight bytes ten times a second; the first six are the place, in fiftieths of a metre.
   wt1: { low: true, course: (c) => dated(c) || ['hub', 'wash', 'dog', 'tea', 'hollow', 'hush'].includes(c), check(s, d, g) {
-    if (!num(s, 1200, 60000)) return false; const b = bytes(g); if (!b || b.length % 8 || Math.abs(b.length / 8 - s / 10) > 4) return false; const v = new DataView(b.buffer);
+    if (!num(s, 1200, 60000)) return false; const b = bytes(g); if (!b || b.length < 8 || b.length % 8 || (b.length / 8 < 1300 && Math.abs(b.length / 8 - s / 10) > 4)) return false; const v = new DataView(b.buffer);
     for (let i = 8; i < b.length; i += 8) { const m = Math.hypot(...[0, 2, 4].map((k) => (v.getInt16(i + k, true) - v.getInt16(i + k - 8, true)) / 50)); if (m > 5 && !(b[i + 7] & 128)) return false; } return true;
   }, keep: () => ({}) },
 };

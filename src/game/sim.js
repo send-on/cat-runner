@@ -1,9 +1,9 @@
-import { clamp, damp } from '../core/math.js'; import { CATS } from './kits.js'; import { Track, LANE, speedAt, RAMP } from './track.js'; import { POWER, TOP } from '../world/props.js';
+import { clamp, damp } from '../core/math.js'; import { CATS } from './kits.js'; import { Track, LANE, speedAt, RAMP } from './track.js'; import { POWER, TOP } from '../world/props.js'; import { thrownAt, HOVER, PRIZE, FREE } from './duel.js';
 // The rules of a run, with no drawing in it. Distances in metres; the cat runs toward growing s.
 export const G = 14.2, JUMP = 4.62, SLIDE = 0.62, STEP = 1 / 120;
 export class Run {
   // boosts: what this player has bought and earned. Without them a run is the same for everyone with the same pet and seed
-  constructor(id, seed = (Math.random() * 1e9) | 0, boosts = {}) { this.up = { nip: 0, net: 0, ...boosts.up }; this.start = boosts.start || 1; this.seed = seed; const k = (this.k = CATS[id]); this.id = id; this.t = 0; this.s = 0; this.lane = 1; this.from = 1; this.x = 0; this.y = 0; this.vy = 0; this.gy = 0; this.mode = 'run'; this.slide = 0; this.jumps = 0; this.v = 0; this.track = new Track(seed); this.ev = []; this.score = 0; this.fish = 0; this.meter = 0; this.ab = 0; this.pw = { net: 0, nip: 0, feather: 0, ring: k.ring ? 1e9 : 0 }; this.inv = 0; this.shaken = 0; this.dead = false; this.buf = null; this.slow = 1; this.acc = 0; this.near = 0; this.smashes = 0; this.soft = 0; this.soar = 0; this.combo = 0; this.track.extend(90); }
+  constructor(id, seed = (Math.random() * 1e9) | 0, boosts = {}) { this.up = { nip: 0, net: 0, ...boosts.up }; this.start = boosts.start || 1; this.seed = seed; const k = (this.k = CATS[id]); this.id = id; this.t = 0; this.s = 0; this.lane = 1; this.from = 1; this.x = 0; this.y = 0; this.vy = 0; this.gy = 0; this.mode = 'run'; this.slide = 0; this.jumps = 0; this.v = 0; this.track = new Track(seed); this.ev = []; this.score = 0; this.fish = 0; this.meter = 0; this.ab = 0; this.pw = { net: 0, nip: 0, feather: 0, ring: k.ring ? 1e9 : 0 }; this.inv = 0; this.shaken = 0; this.dead = false; this.buf = null; this.slow = 1; this.acc = 0; this.near = 0; this.smashes = 0; this.soft = 0; this.soar = 0; this.combo = 0; this.free = 0; this.dunks = 0; this.track.extend(90); }
   // how long a find lasts, and how far the net reaches
   lasts(k) { return (POWER[k].t + (k === 'nip' ? this.up.nip * 2 : k === 'net' ? this.up.net * 1.5 : 0)) * (this.k.nose || 1); }
   doing(a) { return this.ab > 0 && this.k.act === a; }
@@ -41,14 +41,20 @@ export class Run {
       if (this.inv > 0) { if (!float && !this.soar) { this.smash(o); if (this.doing('roll')) { this.fish += 3; this.emit('spill', { o }); } } continue; } const sideNow = Math.abs(x0 - ox) >= 0.47 + 0.11 || (s0 + 0.17 > o.a + this.v * 0.05 && Math.abs(x0 - ox) > 0.34);
       if (sideNow && this.lane === o.lane && this.from !== this.lane) { this.lane = this.from; this.x = x0; this.bump(o); return; } if (sideNow) { this.x = ox + Math.sign(x0 - ox) * 0.59; continue; } if (this.pw.ring > 0) { this.pw.ring = 0; this.inv = 1.5; this.emit('ringUsed'); this.smash(o); continue; } this.die(o); return;
     }
+    const D = T.duels?.[T.duels.length - 1] && T.duels.find((d) => !d.over); if (D && this.s > D.from - 6) this.duel(D);
     // fish and finds
     const net = this.pw.net > 0 || zoom || herd || float || !!this.soar, R = herd ? 11.5 : net ? 7 + this.up.net * 0.8 : 0; for (let i = 0; i < T.fish.length; i++) { const f = T.fish[i]; if (f.s > this.s + 12) break; if (f.got) continue; const d = f.s - this.s; if (net && d < R && d > -0.6) f.pull = true; if (f.pull) { const k = 1 - Math.exp(-13 * dt); f.x += (this.x - f.x) * k; f.y += (this.y + 0.2 - f.y) * k; f.s += (this.s + 0.1 - f.s) * k * 0.6 + this.v * dt * 0.55; } if (Math.abs(f.x - this.x) < 0.42 && Math.abs(f.s - this.s) < 0.32 && f.y > this.y - 0.18 && f.y < this.y + 0.62) { f.got = true; this.catch_(f); } }
     for (const p of T.pow) { if (p.got || Math.abs(p.s - this.s) > 0.45 || Math.abs((p.lane - 1) * LANE - this.x) > 0.5 || Math.abs(p.y - 0.15 - this.y) > 0.6) continue; p.got = true; this.pw[p.k] = Math.max(this.pw[p.k], this.lasts(p.k) * (p.k === 'ring' ? 1e8 : 1)); this.emit('power', { p: p.k, x: this.x, y: p.y, s: p.s }); }
     const m = (this.mult = (this.start + Math.min(4, Math.floor(this.s / 500))) * (this.pw.nip > 0 ? 2 : 1)); this.score += (this.s - s0) * 2 * m;
   }
   catch_(f) { this.fish += this.doing('herd') ? 2 : 1; const m = this.mult || 1; this.score += 10 * m; if (this.ab <= 0 && this.meter < 1) { this.meter = Math.min(1, this.meter + this.k.fill / 42); if (this.meter >= 1) this.emit('ready'); } this.emit('fish', { n: this.doing('herd') ? 2 : 1, x: f.x, y: f.y, s: f.s }); }
-  smash(o) { if (o.gone) return; o.gone = true; o.hit = 1; this.smashes++; this.score += 50 * (this.mult || 1); this.emit('smash', { o }); }
+  // the sweeper's scene on the pier: says when it comes, throws, swerves and goes over the edge
+  duel(d) {
+    if (!d.on) { d.on = 1; this.shaken = 0; this.emit('duel', { d }); } for (const h of d.hits) if (!h.told && this.s > (h.k === 'roller' || h.k === 'flyer' ? thrownAt(h) : h.s - HOVER - 0.62 * d.v)) { h.told = 1; this.emit('attack', { h, d }); }
+    if (this.s > d.out) { d.over = 1; this.dunks++; this.shaken = 0; this.free = this.s + FREE; this.fish += PRIZE; this.score += 500 * (this.mult || 1); this.emit('dunk', { d, n: PRIZE }); }
+  }
+  smash(o) { if (o.gone) return; if (o.sw) { for (const p of this.track.obs) if (p.sw === o.sw) p.gone = true; for (const d of this.track.duels || []) if (!d.over && d.hits[o.sw.g]) d.hits[o.sw.g].off = this.s; } o.gone = true; o.hit = 1; this.smashes++; this.score += 50 * (this.mult || 1); this.emit('smash', { o }); }
   belly() { this.flop = 0; let n = 0; for (const o of this.track.obs) if (o.a < this.s + 32 && o.b > this.s && o.k !== 'ramp') { this.smash(o); n++; } for (const o of this.track.obs) if (o.k === 'ramp' && o.a < this.s + 32) o.gone = true; this.emit('flop', { n }); this.inv = Math.max(this.inv, 0.5); }
-  bump(o) { if (this.k.soft && !this.soft) { this.soft = this.k.soft; this.emit('puff', { o, d: Math.sign((o.lane - 1) * LANE - this.x) }); return; } this.emit('bump', { o, d: Math.sign((o.lane - 1) * LANE - this.x) }); if (this.shaken > 0) { this.die(o, 'caught'); return; } this.shaken = 6 / (this.k.calm || 1); this.inv = Math.max(this.inv, 0); }
+  bump(o) { if (this.free > this.s) { this.emit('bump', { o, free: 1, d: Math.sign((o.lane - 1) * LANE - this.x) }); return; } if (this.k.soft && !this.soft) { this.soft = this.k.soft; this.emit('puff', { o, d: Math.sign((o.lane - 1) * LANE - this.x) }); return; } this.emit('bump', { o, d: Math.sign((o.lane - 1) * LANE - this.x) }); if (this.shaken > 0) { this.die(o, 'caught'); return; } this.shaken = 6 / (this.k.calm || 1); this.inv = Math.max(this.inv, 0); }
   die(o, why = 'crash') { this.dead = true; this.why = why; this.hit = o; this.emit('crash', { o, why }); }
 }

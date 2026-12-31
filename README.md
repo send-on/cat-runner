@@ -25,6 +25,10 @@ It is an original game: the name, harbor, props, pets, music and sounds were all
 
 The chosen pet and its two neighbors load first; the others follow one at a time while the menu is up (on Performance only the next two each way). A swipe is one move; a finger that stays down can turn, or keep going a long way, for another.
 
+## The sweeper
+
+It follows close behind, and a second stumble within a few seconds lets it catch up. On every Long Pier it has a scene of its own (`src/game/duel.js`): it overtakes, throws brushes (orange: jump, red: slide), brakes across two lanes, and at last charges so hard that it goes over the edge. That pays 25 fish, and nothing follows for 250 m. The scene is laid out from the course's seed like everything else.
+
 ## Fish, shop and missions
 
 Fish are kept however a run ends. They buy longer catnip and a better net (five steps each), 11 hats and 8 trails. A hat or trail belongs to every pet once bought, and each pet wears its own.

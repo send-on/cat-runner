@@ -1,0 +1,6 @@
+// The worker behind the daily run and the friends' ghosts. A push to main that changes this folder puts it online by itself (Cloudflare Workers Builds).
+{
+  "name": "pet-ghosts", "main": "worker.js", "compatibility_date": "2026-10-01", "workers_dev": true, "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "pet-ghosts", "database_id": "2a5c3ed3-756e-4930-bb8a-0c30a5615368" }],
+  "triggers": { "crons": ["20 10 * * *"] }
+}

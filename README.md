@@ -18,6 +18,14 @@ It is an original game: the name, harbor, props, cats, music and sounds were all
 - **Reggie** starts every run with a life ring. Belly flop clears the way ahead.
 - **Freya** can jump again in mid-air. Hunter's eye slows the world down.
 
+## Fish, shop and missions
+
+Fish are kept however a run ends. They buy longer catnip and a better net (five steps each), 11 hats and 8 trails. A hat or trail belongs to every pet once bought, and each pet wears its own.
+
+Three small missions are open at a time. Finishing all three raises the multiplier that every later run starts with, up to ×10; after that a full set pays 300 fish. Everything is saved on the device (`localStorage`, key `mr.keep`).
+
+For a race on equal terms, set `game.fair = true` before `start()`: the run then ignores everything bought or earned. `new Run(pet, seed)` without a third argument is the same thing in the rules, and the same seed always lays the same course.
+
 ## Art styles
 
 Switch between **Realistic** and **Hand-painted** with the brush button on the menu or in Settings, also in the middle of a run. The choice is remembered, and `?style=painted` opens the game in it.
@@ -39,7 +47,7 @@ Hand-painted has its own brushed textures, painted sky, plants and inked cats, a
 
 Auto starts phones on Performance and most computers on High. If frames run slow it first softens the picture, then drops the costly passes.
 
-If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings` or `over` shows a screen without the 3D.
+If a graphics chip refuses part of the picture, the game steps down to a simpler way of drawing by itself. `?safe=1` to `?safe=4` forces one, and **Picture check** in Settings says which is in use. `?look=menu`, `run`, `pause`, `settings`, `over`, `rank`, `shop`, `hats`, `trails` or `missions` shows a screen without the 3D.
 
 ## Work on it
 
@@ -51,8 +59,8 @@ npm test        # plays runs and searches tracks for a way through
 npm run bake    # rebuilds the cats and textures (Python, see tools/)
 ```
 
-- `src/game` rules, track, input, sound and camera
-- `src/cat` skeleton, gallop, fur and eyes
+- `src/game` rules, track, input, sound and camera; `keep.js` what is saved, `wares.js` prices, `missions.js` missions, `places.js` the order of the harbor
+- `src/cat` skeleton, gallop, fur, eyes and hats
 - `src/world` harbor, props and streaming
 - `src/gfx` materials, sky, effects and the picture pipeline
 - `src/gfx/painted.js`, `src/cat/painted.js`, `src/world/green.js` the hand-painted style

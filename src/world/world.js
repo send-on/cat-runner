@@ -1,8 +1,8 @@
 import * as THREE from 'three'; import { SunLight } from 'three/addons/lights/SunLight.js'; import { U, lit } from '../gfx/surface.js'; import { surfaceMaterial, glassMaterial, waterMaterial } from '../gfx/materials.js'; import { makeSky, makeProbe } from '../gfx/sky.js'; import { Particles, makeMotes, makeHalos, beamGeo, beamMaterial, contactPatch, S } from '../gfx/fx.js';
-import { Geo } from './kit.js'; import { ZONES, VARIANTS, CH, buildPiece, buildGate, buildFar } from './zones.js'; import { OBST, POWER, TOP, cart, tug, ramp, sweeper, mackerelGeo } from './props.js'; import { LANE, RAMP } from '../game/track.js'; import { damp, clamp, rng } from '../core/math.js';
+import { Geo } from './kit.js'; import { ZONES, VARIANTS, CH, buildPiece, buildGate, buildFar } from './zones.js'; import { OBST, POWER, TOP, cart, tug, ramp, sweeper, mackerelGeo } from './props.js'; import { LANE, RAMP } from '../game/track.js'; import { damp, clamp, rng } from '../core/math.js'; import { placeAt } from '../game/places.js';
 import { LOOKS, paintedSurface, paintedGlass, paintedFish, paintedSky, paintedWater, leafMaterial } from '../gfx/painted.js'; import { buildGreen, buildFarPainted } from './green.js';
-const TOTAL = ZONES.reduce((a, z) => a + z.n, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(), C0 = new THREE.Color();
-export function zoneAt(i) { if (i < 0) return { z: 0, i: 1, def: ZONES[0] }; let k = ((i % TOTAL) + TOTAL) % TOTAL; for (let z = 0; z < ZONES.length; z++) { if (k < ZONES[z].n) return { z, i: k, def: ZONES[z] }; k -= ZONES[z].n; } }
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), SC = new THREE.Vector3(1, 1, 1), E = new THREE.Euler(), C0 = new THREE.Color();
+export const zoneAt = placeAt;
 // Everything around the cat. Pieces slide past; obstacles and fish are drawn many at a time.
 export class World {
   constructor(r, scene, tex, q) {
